@@ -59,7 +59,7 @@ Day 7 of each week is review and catch-up: finish what slipped, then redo the te
 
 | Day | Topics | Do | AI practice |
 | --- | --- | --- | --- |
-| 8 | **Realm compatibility spike** (first hour) · **Separation of concerns:** UI → state → repository → local/remote; feature folders; ESLint import boundaries; typed API errors; mock backend with failure switches | M07 #0–3, write ADR-001 (#4) | Have Claude critique your layer boundaries |
+| 8 | **Realm smoke test** (15 min) · **Separation of concerns:** UI → state → repository → local/remote; feature folders; ESLint import boundaries; typed API errors; mock backend with failure switches | M07 #0–3, write ADR-001 (#4) | Have Claude critique your layer boundaries |
 | 9 | **Realm basics:** schemas, primary keys, indexes, write transactions, upserts, `@realm/react` (`RealmProvider`, `useQuery`, `useObject`), live results, why apps cache locally | M08 #1–3 | Read the Realm note (section 4) |
 | 10 | **Realm in production:** migrations (`schemaVersion`), encryption key in Keychain (MASVS-STORAGE/CRYPTO), in-memory Realm for Jest, alternatives (op-sqlite, WatermelonDB) | M08 #4–6, read #7 | A2 #4: debug with hypotheses, not fixes |
 | 11 | **Offline-first sync:** NetInfo + `isInternetReachable`, pull/delta sync with `lastSyncedAt`, sync triggers (start, foreground, reconnect), sync lock, sync status in Redux, conflict strategies (LWW, server-wins, merge, CRDT) | M09 #1–4, conflict ADR from #5 | — |
@@ -92,30 +92,43 @@ Days 17–19 can shrink to reading the topics and answering the questions.
 
 ## 4. Platform, versions, and the Realm situation
 
-**Platform decision:** **bare React Native** (React Native Community CLI) on the **latest stable version**. No Expo
-and no dev client. Setup and bare-RN best practices are in [`02-rn-playground/README.md`](02-rn-playground/README.md).
-Use **Node 24 LTS** (RN 0.89 doesn't support Node 25).
+**Platform decision:** **bare React Native 0.82.1, pinned for both RN apps** (React Native Community CLI). No Expo
+and no dev client. Use **Node 24 LTS**. Setup, the Xcode 27 Podfile fix, and the pinning rules are in
+[`02-rn-playground/README.md`](02-rn-playground/README.md).
 
-Versions checked on npm on 2026-12-17:
+**Why 0.82.1 (the safest choice, not the newest):**
+- Realm is the job's riskiest dependency. Realm 20.2.0 is officially tested only up to RN 0.80 and has been
+  unmaintained since Oct 2025. Users report it working on 0.80–0.82, with open bugs from 0.83 (a debug-build crash
+  with live `useQuery` objects in lists, which is exactly what Day 9 practises) and 0.86 (iOS linking with `use_frameworks!`).
+- **Verified on 2026-12-17** (Xcode 27, Android API 35), comparing 0.82.1 against 0.85.3:
 
-| Package | Latest stable | Notes |
+  | | 0.82.1 ✅ chosen | 0.85.3 |
+  | --- | --- | --- |
+  | iOS release build | ✅ (2 Podfile fixes) | ✅ (1 Podfile fix) |
+  | Android release build | ✅ | ✅ |
+  | Realm write + read, Android release build | ✅ | ✅ |
+  | Known Realm bugs | none | #7086 (debug builds) |
+
+- Trade-off accepted: 0.82 is outside React Native's supported-release window (no more patches), and newer Xcode
+  versions may need more Podfile fixes. Fine for a 3-week learning plan. Upgrading it later with the Upgrade Helper is
+  good practice.
+
+Versions this repo uses (pinned by the 0.82.1 template or checked on npm on 2026-12-17):
+
+| Package | Version | Notes |
 | --- | --- | --- |
-| react-native | 0.89.x | New Architecture only since 0.82; Hermes default |
-| @react-navigation/native | 7.x (8.0 alpha) | v8: native bottom tabs by default, typed hooks, New Architecture required |
+| react-native / react | **0.82.1** / 19.1.1 | New Architecture only (since 0.82); Hermes default. Latest RN is 0.89 |
+| @react-navigation/native | 7.x | Supports 0.82. v8 (alpha): native bottom tabs by default, typed hooks |
 | @reduxjs/toolkit | 2.x | RTK Query included |
-| realm / @realm/react | 20.2.0 / 0.20.0 | No sync; unmaintained since Oct 2025; officially tested up to RN 0.80, see below |
-| jest / @testing-library/react-native | 30.x / 14.x | |
+| realm / @realm/react | 20.2.0 / 0.20.0 | No sync; unmaintained since Oct 2025 |
+| jest / @testing-library/react-native | 29.x (template) / 14.x | Keep the template's Jest. RNTL 14 supports RN ≥ 0.78 |
+| react-native-keychain | 11.x | Needs RN ≥ 0.82 ✅ |
 
 **Realm, now and next:** MongoDB deprecated Atlas Device Sync and the Device SDKs (end of life 30 Sept 2025). The
 **on-device database continues** as a community-maintained open-source project **without sync**. Teams like yours
 build their own sync and action queue against their own API, which is what Week 2 covers. Know the risks
-(maintenance, RN compatibility) and the alternatives, but learn Realm properly: it's what the team uses.
-
-**Compatibility risk:** Realm's last release (20.2.0, Aug 2025) is officially tested only up to **RN 0.80**. Users
-report it working on 0.80–0.82, with known issues from 0.83 (debug-build crash with live `useQuery` objects) and
-0.86 (iOS linking with `use_frameworks!`). Day 8 starts with a **one-hour** spike on RN 0.89. If anything fails,
-the capstone uses **RN 0.82.x** (the known-good fallback). The playground stays on 0.89 because it has no Realm.
-Details are in [`03-offline-app/README.md`](03-offline-app/README.md).
+(maintenance, RN compatibility, eventual replacement) and the alternatives, but learn Realm properly: it's what the
+team uses. Details are in [`03-offline-app/README.md`](03-offline-app/README.md).
 
 ---
 
