@@ -17,9 +17,9 @@ network returns**. That's the same problem your new team's app solves.
 > the **Xcode 27 Podfile fix**, and the pinning rules in [`02-rn-playground/README.md`](../02-rn-playground/README.md),
 > then create the app in `app/`.
 >
-> **Verified combination (2026-12-17, Xcode 27, Android API 35):** iOS release build ✅ · Android release build ✅ ·
-> Realm write + read in an Android release build ✅. *Not yet verified:* running on the iOS Simulator (fix your Xcode
-> components first, see the playground README). Your Day 8 smoke test (M07 #0) re-checks this on your own app.
+> **Verified combination (2026-12-17, Xcode 27, iOS 26.5 simulator, Android API 35 emulator):** iOS release build ✅ ·
+> Android release build ✅ · Realm write + read in a release build on **both** iOS and Android ✅. Your Day 8 smoke test
+> (M07 #0) re-checks this on your own app.
 >
 > **Why not the latest RN:** Realm 20.2.0 is officially tested only up to RN 0.80 and has been unmaintained since
 > Oct 2025. Community-reported issues by RN version:
