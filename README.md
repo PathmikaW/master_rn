@@ -7,7 +7,8 @@ alongside it. Every concept from the job brief is covered. Deeper exercises stay
 **Job concepts:** offline-first · offline action queue · separation of concerns
 **Applied throughout:** industry best practices · OWASP Mobile Top 10 · OWASP MASVS v2.1 / MASTG v2
 
-> Last reviewed: **2026-12-17**.
+> Last reviewed: **2026-12-17**. The plan's decisions are **locked**: see "Locked decisions" in [`CLAUDE.md`](CLAUDE.md).
+> Change them only on purpose, and record the change there.
 
 ---
 
@@ -100,13 +101,14 @@ and no dev client. Use **Node 24 LTS**. Setup, the Xcode 27 Podfile fix, and the
 - Realm is the job's riskiest dependency. Realm 20.2.0 is officially tested only up to RN 0.80 and has been
   unmaintained since Oct 2025. Users report it working on 0.80–0.82, with open bugs from 0.83 (a debug-build crash
   with live `useQuery` objects in lists, which is exactly what Day 9 practises) and 0.86 (iOS linking with `use_frameworks!`).
-- **Verified on 2026-12-17** (Xcode 27, Android API 35), comparing 0.82.1 against 0.85.3:
+- **Verified on 2026-12-17** (Xcode 27, iOS 26.5 simulator, Android API 35 emulator), comparing 0.82.1 against 0.85.3:
 
   | | 0.82.1 ✅ chosen | 0.85.3 |
   | --- | --- | --- |
   | iOS release build | ✅ (2 Podfile fixes) | ✅ (1 Podfile fix) |
   | Android release build | ✅ | ✅ |
   | Realm write + read, Android release build | ✅ | ✅ |
+  | Realm write + read, iOS release build (simulator) | ✅ | not run |
   | Known Realm bugs | none | #7086 (debug builds) |
 
 - Trade-off accepted: 0.82 is outside React Native's supported-release window (no more patches), and newer Xcode
