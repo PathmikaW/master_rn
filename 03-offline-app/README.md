@@ -13,28 +13,24 @@ network returns**. That's the same problem your new team's app solves.
   docs/     ADRs, threat model, architecture diagram
 ```
 
-> **Setup:** bare React Native, latest stable. Follow the setup and best practices in
-> [`02-rn-playground/README.md`](../02-rn-playground/README.md), then create the app in `app/`.
+> **Setup:** bare React Native **0.82.1** (pinned) with `realm@20.2.0` + `@realm/react@0.20.0`. Follow the setup,
+> the **Xcode 27 Podfile fix**, and the pinning rules in [`02-rn-playground/README.md`](../02-rn-playground/README.md),
+> then create the app in `app/`.
 >
-> **Realm compatibility spike (first hour of Day 8, required, strictly time-boxed):** Realm's last release (20.2.0,
-> Aug 2025) is **officially tested only up to RN 0.80** and is no longer maintained. Before building anything, install
-> `realm` + `@realm/react` in a fresh RN 0.89 app, open a Realm, and write and read one object on **both** iOS and
-> Android (debug **and** release builds).
-> - ✅ Works on 0.89: continue on the latest RN.
-> - ❌ Anything fails within the hour: re-create `app/` on **RN 0.82.x** (the newest version with no known Realm
->   issues; New Architecture only, like the latest). Don't step back one minor at a time.
-> - Either way, record the result in `docs/adr/000-rn-and-realm-versions.md`.
+> **Verified combination (2026-12-17, Xcode 27, Android API 35):** iOS release build ✅ · Android release build ✅ ·
+> Realm write + read in an Android release build ✅. *Not yet verified:* running on the iOS Simulator (fix your Xcode
+> components first, see the playground README). Your Day 8 smoke test (M07 #0) re-checks this on your own app.
 >
-> Known community-reported issues to watch for:
+> **Why not the latest RN:** Realm 20.2.0 is officially tested only up to RN 0.80 and has been unmaintained since
+> Oct 2025. Community-reported issues by RN version:
 > | RN | Issue |
 > | --- | --- |
-> | 0.80–0.82 | ✅ No known open issues (the 0.80/0.81 Android crash was fixed in 20.2.0) |
-> | 0.83+ (React 19.2) | ⚠️ [#7086](https://github.com/realm/realm-js/issues/7086): debug-build crash "Accessing object which has been invalidated or deleted" when live `useQuery` objects go straight into the UI and are then changed in a write. The M07 rule (map Realm objects to plain objects before the UI) largely avoids it. |
-> | 0.86+ | ⚠️ [#7157](https://github.com/realm/realm-js/issues/7157): iOS link errors **only** with `use_frameworks!` (often needed for Firebase). The default template doesn't use it. |
-> | 0.89 | ❓ No reports yet |
+> | 0.80–0.82 | ✅ No known open issues (the 0.80/0.81 Android crash was fixed in 20.2.0). **This repo uses 0.82.1.** |
+> | 0.83+ (React 19.2) | ⚠️ [#7086](https://github.com/realm/realm-js/issues/7086): debug-build crash "Accessing object which has been invalidated or deleted" when live `useQuery` objects go straight into the UI and are then changed in a write |
+> | 0.86+ | ⚠️ [#7157](https://github.com/realm/realm-js/issues/7157): iOS link errors with `use_frameworks!` (often needed for Firebase) |
 >
 > Don't use unvetted community forks of Realm without a review (supply-chain risk, MASVS-CODE). Raise this risk
-> with your team: every Realm app on RN 0.83+ is exposed to it.
+> with your team: every Realm app on RN 0.83+ is exposed to it, and Realm will need replacing eventually (see M08 #7).
 
 ---
 
@@ -62,7 +58,7 @@ app/src/
 
 | # | Exercise | Done when |
 | --- | --- | --- |
-| 0 | Realm compatibility spike (see the box above) + ADR-000. | Realm opens, writes, and reads on both platforms, or you've picked a fallback RN version. |
+| 0 | Realm smoke test (15 min): install `realm` + `@realm/react`, then open, write, and read one object on iOS and Android. Write ADR-000 on why RN 0.82.1 (copy the reasoning above in your own words). | `REALM_SPIKE_OK`-style log on both platforms; ADR-000 committed. |
 | 1 | Build `server/`: `GET /inspections?since=`, `POST` (honours an `Idempotency-Key` header), `PATCH /:id` (uses a `version` field → 409 on conflict). Add `POST /__chaos {latencyMs, failRate, offline}`. | `curl` can make it slow or flaky. |
 | 2 | Scaffold the app with the folder layout above. Enforce the boundaries with ESLint `no-restricted-imports` (UI can't import `realm` or `core/network`). | A forbidden import fails lint. |
 | 3 | `apiClient`: base URL from config, timeout, typed errors (`NetworkError`, `HttpError(status)`), Zod validation of responses. | Errors are classified (needed by the queue). |
