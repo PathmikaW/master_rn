@@ -24,10 +24,10 @@ Each folder is independent with its own `package.json`. Run commands from inside
 
 ## Conventions
 
-- **Bare React Native** (Community CLI), latest stable version, New Architecture, Hermes. **No Expo** packages or
-  workflows (no `expo-*`, Expo Router, EAS, or dev client). Native `ios/` and `android/` are source code. Node 24 LTS.
-  Exception: `03-offline-app/app/` may be pinned to RN 0.82.x if Realm fails on the latest (see its README / ADR-000).
-
+- **Bare React Native 0.82.1, pinned** in both RN apps (Community CLI), New Architecture, Hermes, Node 24 LTS.
+  Chosen for Realm 20.2.0 compatibility (see README §4). Never upgrade `react-native`/`react` without being asked;
+  before adding a native library, check its peer deps support RN 0.82. Keep the Xcode 27 Podfile fix.
+  **No Expo** packages or workflows (no `expo-*`, Expo Router, EAS, or dev client). Native `ios/` and `android/` are source code.
 - TypeScript `strict`. No `any`; use `unknown` and narrow it. Validate external data at the boundary.
 - Tests sit next to the code as `*.test.ts(x)`. New logic comes with a test.
 - UI components never import Realm, axios/fetch, or storage directly. They go through hooks, state, and repositories.
