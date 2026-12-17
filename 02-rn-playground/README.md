@@ -11,8 +11,8 @@ Expo and no dev client. You own the `ios/` and `android/` projects directly.
 
 **Why 0.82.1 and not the latest (0.89):** the job stack uses Realm, and Realm 20.2.0 (unmaintained since Oct 2025)
 has open, reproducible bugs from RN 0.83 onward. 0.82.1 is the newest version with no known Realm issues. It was
-**verified on 2026-12-17** on this machine (Xcode 27, Android API 35): iOS and Android release builds succeed, and
-Realm writes and reads in a release build. One version for both apps means one toolchain and one Podfile fix. Full
+**verified on 2026-12-17** on this machine (Xcode 27, iOS 26.5 simulator, Android API 35 emulator): iOS and Android
+release builds succeed, and Realm writes and reads in a release build on both platforms. One version for both apps means one toolchain and one Podfile fix. Full
 reasoning: root `README.md` §4.
 
 ```bash
