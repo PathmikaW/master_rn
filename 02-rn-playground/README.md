@@ -4,24 +4,63 @@
 **Rule:** this app is for experiments, so break it freely. To compare approaches, put each one in
 `src/experiments/<name>/` or on its own git branch, and write what you learned in `NOTES.md`.
 
-## Setup: bare React Native, latest stable (no Expo)
+## Setup: bare React Native 0.82.1, pinned (no Expo)
 
-This repo uses **bare React Native** (React Native Community CLI) on the **latest stable version** (0.89.x as of
-2026-12-17). There's no Expo and no dev client. You own the `ios/` and `android/` projects directly.
+Both RN apps in this repo use **bare React Native** (React Native Community CLI) pinned to **0.82.1**. There's no
+Expo and no dev client. You own the `ios/` and `android/` projects directly.
+
+**Why 0.82.1 and not the latest (0.89):** the job stack uses Realm, and Realm 20.2.0 (unmaintained since Oct 2025)
+has open, reproducible bugs from RN 0.83 onward. 0.82.1 is the newest version with no known Realm issues. It was
+**verified on 2026-12-17** on this machine (Xcode 27, Android API 35): iOS and Android release builds succeed, and
+Realm writes and reads in a release build. One version for both apps means one toolchain and one Podfile fix. Full
+reasoning: root `README.md` §4.
 
 ```bash
-# 0. Node: RN 0.89 needs ^22.13 || ^24.3 || >=26 (Node 25 is NOT supported). Use Node 24 LTS:
+# 0. Node 24 LTS (RN 0.82 needs >= 20.19.4; always use an LTS version, not odd-numbered Node 25)
 nvm install 24 && nvm use 24          # or: fnm use 24
-# 1. Create the app
+# 1. Create the app, pinned to 0.82.1
 cd 02-rn-playground
-npx @react-native-community/cli@latest init Playground --directory . --skip-git-init
+npx @react-native-community/cli@latest init Playground --version 0.82.1 --directory . --skip-git-init
 echo "24" > .nvmrc
-npx @react-native-community/cli doctor    # checks Xcode, JDK, Android SDK, CocoaPods
-# 2. iOS native dependencies (Ruby gems pinned by the template's Gemfile)
+npx @react-native-community/cli doctor    # checks Xcode, JDK 17, Android SDK, CocoaPods
+# 2. Add the Xcode 27 Podfile fix below, then install iOS native dependencies
 bundle install && (cd ios && bundle exec pod install)
 # 3. Run
 npm run ios      # and: npm run android  (test on BOTH platforms every day)
 ```
+
+### Required Podfile fix for Xcode 27 (both apps)
+
+RN 0.82.1 is older than Xcode 27, so two pod settings need overriding. Add this inside `post_install` in
+`ios/Podfile`, after the `react_native_post_install(...)` call:
+
+```ruby
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |bc|
+        # Xcode 27 rejects iOS deployment targets below 15 (Realm's resource bundle declares 9.0)
+        if bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.1
+          bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+        # RN 0.82 ships fmt 11.0.2, whose consteval code fails on Xcode 27's clang.
+        # C++17 turns consteval off for that one pod. (RN 0.85+ ships fmt 12.1 and doesn't need this.)
+        if target.name == 'fmt'
+          bc.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
+      end
+    end
+```
+
+Then run `bundle exec pod install` again. **Best practice:** comment every build workaround with *why* it exists and
+*when it can be removed*, as above. Workarounds nobody understands never get cleaned up.
+
+### Pinning rules (because RN is pinned)
+
+- Don't run `npm update` on `react-native`, `react`, or `@react-native/*` packages. They must stay at the 0.82.1 template versions.
+- Before installing any library with native code, check that it supports RN 0.82:
+  `npm view <pkg> peerDependencies`. If the latest version needs a newer RN, install the newest version that
+  supports 0.82 (`npm view <pkg> versions`). Example: the latest `react-native-reanimated` needs RN 0.87+.
+- If your Mac's Xcode says "CoreSimulator is out of date", open Xcode once to install its components (or run
+  `sudo xcodebuild -runFirstLaunch`).
 
 ### Bare React Native best practices (apply in both RN apps)
 
@@ -32,7 +71,7 @@ npm run ios      # and: npm run android  (test on BOTH platforms every day)
 | After adding a library with native code: `bundle exec pod install`, rebuild both platforms. | Autolinking only takes effect after a native rebuild; Metro reload isn't enough. |
 | Review native diffs (`Info.plist`, `AndroidManifest.xml`, `build.gradle`) like code. | Permissions, ATS, and cleartext settings live there (MASVS-PLATFORM/NETWORK). |
 | The New Architecture is the only architecture (since 0.82), and Hermes is the default. Check each library supports it before adding. | Unmaintained libraries are the top upgrade blocker. Check reactnative.directory. |
-| Upgrade with the **Upgrade Helper** diff, one minor version at a time. | That's how bare apps stay current. Teams that skip versions fall years behind. |
+| Upgrade with the **Upgrade Helper** diff, one minor version at a time (after this plan: 0.82 → 0.83 → ...). | That's how bare apps stay current. Teams that skip versions fall years behind. |
 | Never commit release keystores or signing certificates. Keep build config per environment, and remember the JS bundle is public. | Anything in JS can be extracted (MASVS-STORAGE/CODE). |
 | Release Android builds with R8/minify on; test the **release** build, not only debug. | Bugs that only show up in release builds are common. |
 
